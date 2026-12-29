@@ -1,0 +1,19 @@
+# Visual Studio user & cache files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build outputs (note: packages/ is intentionally kept tracked for offline FreeGLUT)
+Debug/
+Release/
+x64/
+Win32/
+SpongeBob-s-City/
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.tlog
+*.log
