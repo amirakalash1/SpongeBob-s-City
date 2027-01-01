@@ -21,10 +21,10 @@ namespace Config {
     constexpr float CAMERA_COLLISION_RADIUS = 1.0f;
     constexpr float INTERACT_RANGE = 8.5f;
 
-    // Lighting & Fog
-    constexpr Vec4 GLOBAL_AMBIENT(0.18f, 0.28f, 0.36f, 1.0f);
-    constexpr Vec4 FOG_COLOR(0.02f, 0.24f, 0.36f, 1.0f);
-    constexpr float FOG_DENSITY = 0.0095f;
+    // Lighting & Fog (bright Bikini Bottom turquoise-aqua atmosphere matching sky horizon)
+    constexpr Vec4 GLOBAL_AMBIENT(0.36f, 0.44f, 0.48f, 1.0f);
+    constexpr Vec4 FOG_COLOR(0.12f, 0.58f, 0.82f, 1.0f);
+    constexpr float FOG_DENSITY = 0.0045f;
 
     // Sine Rocket (Vertical Sine Wave: x = x0 + A*sin(w*t), y = y0 + vy*t, z = z0)
     constexpr float ROCKET_AMPLITUDE = 8.0f;
@@ -41,8 +41,9 @@ namespace Config {
 
     // Input keys
     constexpr unsigned char KEY_CAMERA_FREE_ROAM = '1';
-    constexpr unsigned char KEY_CAMERA_ORBIT = '2';
-    constexpr unsigned char KEY_CAMERA_DRIVER = '3';
+    constexpr unsigned char KEY_CAMERA_FREE_FLY = '2';
+    constexpr unsigned char KEY_CAMERA_ORBIT = '3';
+    constexpr unsigned char KEY_CAMERA_DRIVER = '4';
     constexpr unsigned char KEY_LAUNCH_ROCKET = 'r';
     constexpr unsigned char KEY_INTERACT = 'e';
     constexpr unsigned char KEY_DEBUG_COLLIDERS = 'b';

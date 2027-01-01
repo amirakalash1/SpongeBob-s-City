@@ -12,21 +12,70 @@
 
 #include <fstream>
 
+namespace {
+
+    bool audioFileExists(const std::string& path) {
+        std::ifstream file(path.c_str(), std::ios::binary);
+        return file.good();
+    }
+
+    // Automatically locates audio files whether `assets/` is in project root, parent dir, or `src/`
+    std::string resolveAudioPath(const std::string& filepath) {
+        if (audioFileExists(filepath)) {
+            return filepath;
+        }
+
+        const std::string relPrefixes[] = {
+            "../",
+            "../../",
+            "src/",
+            "../src/"
+        };
+        for (const std::string& prefix : relPrefixes) {
+            std::string candidate = prefix + filepath;
+            if (audioFileExists(candidate)) {
+                return candidate;
+            }
+        }
+
+        // Fallback: extract filename and search standard assets/audio locations
+        size_t slashPos = filepath.find_last_of("/\\");
+        std::string fileName = (slashPos == std::string::npos) ? filepath : filepath.substr(slashPos + 1);
+        const std::string audioDirs[] = {
+            "assets/audio/",
+            "../assets/audio/",
+            "../../assets/audio/",
+            "src/assets/audio/",
+            "../src/assets/audio/"
+        };
+        for (const std::string& dir : audioDirs) {
+            std::string candidate = dir + fileName;
+            if (audioFileExists(candidate)) {
+                return candidate;
+            }
+        }
+
+        return filepath;
+    }
+
+} // namespace
+
 AudioManager* AudioManager::instance = nullptr;
 
-static constexpr const char* BGM_ALIAS  = "bgm_loop";
+static constexpr const char* BGM_ALIAS = "bgm_loop";
 static constexpr const char* ZONE_ALIAS = "zone_loop";
 
 AudioManager::AudioManager()
     : nextSoundId(1),
-      currentBgmId(-1),
-      currentZoneLoopId(-1),
-      currentSfxId(-1),
-      ambientSoundId(-1),
-      masterVolume(0.8f),
-      initialized(false),
-      bgmOpen(false),
-      zoneLoopOpen(false) {}
+    currentBgmId(-1),
+    currentZoneLoopId(-1),
+    currentSfxId(-1),
+    ambientSoundId(-1),
+    masterVolume(0.8f),
+    initialized(false),
+    bgmOpen(false),
+    zoneLoopOpen(false) {
+}
 
 AudioManager::~AudioManager() {
     cleanup();
@@ -40,8 +89,7 @@ AudioManager* AudioManager::getInstance() {
 }
 
 bool AudioManager::fileExists(const std::string& filepath) {
-    std::ifstream file(filepath, std::ios::binary);
-    return file.good();
+    return audioFileExists(filepath);
 }
 
 std::string AudioManager::toShortPathIfPossible(const std::string& filepath) {
@@ -66,13 +114,14 @@ int AudioManager::loadSound(const std::string& filepath) {
         return it->second.soundId;
     }
 
-    if (!fileExists(filepath)) {
+    std::string resolvedPath = resolveAudioPath(filepath);
+    if (!fileExists(resolvedPath)) {
         Logger::logWarning("Audio file not found: " + filepath + " (continuing without it)");
         return -1;
     }
 
     Sound sound;
-    sound.filepath = filepath;
+    sound.filepath = resolvedPath;
     sound.soundId = nextSoundId++;
     sound.volume = 1.0f;
     sound.valid = true;
@@ -82,26 +131,35 @@ int AudioManager::loadSound(const std::string& filepath) {
     soundCache[filepath] = sound;
     idToPath[sound.soundId] = filepath;
 
-    Logger::logInfo("Loaded audio: " + filepath + " (id=" + std::to_string(sound.soundId) + ")");
+    Logger::logInfo("Loaded audio: " + resolvedPath + " (id=" + std::to_string(sound.soundId) + ")");
     return sound.soundId;
 }
 
 void AudioManager::openAndPlayAlias(const char* alias, bool& openFlag,
-                                    const std::string& filepath, float volume) {
-    if (!fileExists(filepath)) {
+    const std::string& filepath, float volume) {
+    std::string resolvedPath = resolveAudioPath(filepath);
+    if (!fileExists(resolvedPath)) {
         Logger::logWarning("Looping audio file not found: " + filepath);
         return;
     }
 
     stopAlias(alias, openFlag);
 
-    std::string safePath = toShortPathIfPossible(filepath);
-    std::string openCmd = std::string("open \"") + safePath + "\" alias " + alias;
+    std::string safePath = toShortPathIfPossible(resolvedPath);
+
+    // Use `type mpegvideo` first so BOTH .mp3 and .wav support `play ... repeat` and `setaudio volume`
+    std::string openCmd = std::string("open \"") + safePath + "\" type mpegvideo alias " + alias;
     MCIERROR err = mciSendStringA(openCmd.c_str(), nullptr, 0, nullptr);
+    if (err != 0) {
+        // Fallback to default MCI device if mpegvideo driver declines the format
+        openCmd = std::string("open \"") + safePath + "\" alias " + alias;
+        err = mciSendStringA(openCmd.c_str(), nullptr, 0, nullptr);
+    }
+
     if (err != 0) {
         char errText[256] = {};
         mciGetErrorStringA(err, errText, sizeof(errText));
-        Logger::logWarning(std::string("MCI open failed for '") + filepath + "' (" + alias + "): " + errText);
+        Logger::logWarning(std::string("MCI open failed for '") + resolvedPath + "' (" + alias + "): " + errText);
         return;
     }
 
@@ -115,7 +173,7 @@ void AudioManager::openAndPlayAlias(const char* alias, bool& openFlag,
         mciSendStringA(playCmd.c_str(), nullptr, 0, nullptr);
     }
 
-    Logger::logInfo(std::string("Playing looping audio on ") + alias + ": " + filepath);
+    Logger::logInfo(std::string("Playing looping audio on ") + alias + ": " + resolvedPath);
 }
 
 void AudioManager::stopAlias(const char* alias, bool& openFlag) {
@@ -196,7 +254,7 @@ void AudioManager::playSFX(int soundId, float volume) {
     sound.volume = Math::clamp(volume, 0.0f, 1.0f);
     sound.paused = false;
 
-    // PlaySoundA runs independently from both bgm_loop and zone_loop MCI channels
+    // PlaySoundA runs independently from both bgm_loop and zone_loop MCI channels (requires .wav)
     PlaySoundA(sound.filepath.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
     currentSfxId = soundId;
 }
@@ -231,11 +289,13 @@ void AudioManager::playSound(int soundId, bool loop, float volume) {
         if (soundId == ambientSoundId || sound.isAmbient) {
             currentBgmId = soundId;
             playMusicLoop(sound.filepath, sound.volume);
-        } else {
-            // Mix zone loop on independent `zone_loop` channel without stopping `bgm_loop`!
+        }
+        else {
+            // Mix zone loop on independent `zone_loop` channel without stopping `bgm_loop`
             playZoneLoop(soundId, sound.volume);
         }
-    } else {
+    }
+    else {
         playSFX(soundId, sound.volume);
     }
 }
@@ -271,9 +331,11 @@ void AudioManager::pauseSound(int soundId) {
 
     if (currentBgmId == soundId && bgmOpen) {
         mciSendStringA((std::string("pause ") + BGM_ALIAS).c_str(), nullptr, 0, nullptr);
-    } else if (currentZoneLoopId == soundId && zoneLoopOpen) {
+    }
+    else if (currentZoneLoopId == soundId && zoneLoopOpen) {
         mciSendStringA((std::string("pause ") + ZONE_ALIAS).c_str(), nullptr, 0, nullptr);
-    } else if (currentSfxId == soundId) {
+    }
+    else if (currentSfxId == soundId) {
         PlaySoundA(nullptr, nullptr, 0);
         currentSfxId = -1;
     }
@@ -289,7 +351,8 @@ void AudioManager::setSoundVolume(int soundId, float volume) {
 
     if (currentBgmId == soundId && bgmOpen) {
         applyAliasVolume(BGM_ALIAS, sound.volume * masterVolume);
-    } else if (currentZoneLoopId == soundId && zoneLoopOpen) {
+    }
+    else if (currentZoneLoopId == soundId && zoneLoopOpen) {
         applyAliasVolume(ZONE_ALIAS, sound.volume * masterVolume);
     }
 }
@@ -311,7 +374,8 @@ void AudioManager::playAmbientLoop() {
         }
         currentBgmId = ambientSoundId;
         playSound(ambientSoundId, true, 0.55f);
-    } else {
+    }
+    else {
         Logger::logInfo("No ambient underwater audio file present; continuing silently.");
     }
 }

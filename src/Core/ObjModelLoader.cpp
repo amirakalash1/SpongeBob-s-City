@@ -7,6 +7,53 @@
 #include <sstream>
 #include <vector>
 
+namespace {
+
+    bool modelFileExists(const std::string& path) {
+        std::ifstream f(path.c_str(), std::ios::binary);
+        return f.good();
+    }
+
+    std::string resolveModelPath(const std::string& filepath) {
+        if (modelFileExists(filepath)) {
+            return filepath;
+        }
+
+        const std::string relPrefixes[] = {
+            "../",
+            "../../",
+            "src/",
+            "../src/"
+        };
+        for (const std::string& prefix : relPrefixes) {
+            std::string candidate = prefix + filepath;
+            if (modelFileExists(candidate)) {
+                return candidate;
+            }
+        }
+
+        size_t slashPos = filepath.find_last_of("/\\");
+        std::string fileName = (slashPos == std::string::npos) ? filepath : filepath.substr(slashPos + 1);
+
+        const std::string modelDirs[] = {
+            "assets/models/",
+            "../assets/models/",
+            "../../assets/models/",
+            "src/assets/models/",
+            "../src/assets/models/"
+        };
+        for (const std::string& dir : modelDirs) {
+            std::string candidate = dir + fileName;
+            if (modelFileExists(candidate)) {
+                return candidate;
+            }
+        }
+
+        return filepath;
+    }
+
+} // namespace
+
 std::unordered_map<std::string, GLuint> ObjModelLoader::modelCache;
 
 static int resolveIndex(int rawIdx, int count) {
@@ -20,10 +67,10 @@ static int resolveIndex(int rawIdx, int count) {
 }
 
 bool ObjModelLoader::parseFaceVertex(const std::string& token,
-                                     int numV,
-                                     int numVT,
-                                     int numVN,
-                                     FaceVertex& out) {
+    int numV,
+    int numVT,
+    int numVN,
+    FaceVertex& out) {
     out = FaceVertex{};
     if (token.empty()) {
         return false;
@@ -44,7 +91,8 @@ bool ObjModelLoader::parseFaceVertex(const std::string& token,
         if (!vtStr.empty()) {
             out.vt = resolveIndex(std::atoi(vtStr.c_str()), numVT);
         }
-    } else {
+    }
+    else {
         std::string vtStr = token.substr(slash1 + 1, slash2 - slash1 - 1);
         std::string vnStr = token.substr(slash2 + 1);
         if (!vtStr.empty()) {
@@ -65,7 +113,7 @@ GLuint ObjModelLoader::loadModel(const std::string& filepath, float uniformScale
         return it->second;
     }
 
-    // Never nest glNewList() calls
+    // Avoid nesting glNewList() calls
     GLint activeList = 0;
     glGetIntegerv(GL_LIST_INDEX, &activeList);
     if (activeList != 0) {
@@ -73,7 +121,8 @@ GLuint ObjModelLoader::loadModel(const std::string& filepath, float uniformScale
         return 0;
     }
 
-    std::ifstream file(filepath);
+    std::string resolvedPath = resolveModelPath(filepath);
+    std::ifstream file(resolvedPath);
     if (!file.is_open()) {
         Logger::logWarning("OBJ model file not found: " + filepath);
         return 0;
@@ -103,26 +152,29 @@ GLuint ObjModelLoader::loadModel(const std::string& filepath, float uniformScale
             if (iss >> x >> y >> z) {
                 positions.emplace_back(x * uniformScale, y * uniformScale, z * uniformScale);
             }
-        } else if (prefix == "vt") {
+        }
+        else if (prefix == "vt") {
             float u = 0.0f, v = 0.0f;
             if (iss >> u >> v) {
                 texCoords.emplace_back(u, v);
             }
-        } else if (prefix == "vn") {
+        }
+        else if (prefix == "vn") {
             float nx = 0.0f, ny = 0.0f, nz = 0.0f;
             if (iss >> nx >> ny >> nz) {
                 normals.push_back(Math::normalize(Vec3(nx, ny, nz)));
             }
-        } else if (prefix == "f") {
+        }
+        else if (prefix == "f") {
             std::vector<FaceVertex> poly;
             std::string tok;
             while (iss >> tok) {
                 FaceVertex fv;
                 if (parseFaceVertex(tok,
-                                    static_cast<int>(positions.size()),
-                                    static_cast<int>(texCoords.size()),
-                                    static_cast<int>(normals.size()),
-                                    fv)) {
+                    static_cast<int>(positions.size()),
+                    static_cast<int>(texCoords.size()),
+                    static_cast<int>(normals.size()),
+                    fv)) {
                     poly.push_back(fv);
                 }
             }
@@ -141,13 +193,13 @@ GLuint ObjModelLoader::loadModel(const std::string& filepath, float uniformScale
     }
 
     if (triangles.empty()) {
-        Logger::logWarning("OBJ model contained no valid triangles: " + filepath);
+        Logger::logWarning("OBJ model contained no valid triangles: " + resolvedPath);
         return 0;
     }
 
     GLuint listId = glGenLists(1);
     if (listId == 0) {
-        Logger::logError("glGenLists failed while loading OBJ model: " + filepath);
+        Logger::logError("glGenLists failed while loading OBJ model: " + resolvedPath);
         return 0;
     }
 
@@ -157,18 +209,23 @@ GLuint ObjModelLoader::loadModel(const std::string& filepath, float uniformScale
         const Vec3& p0 = positions[tri.verts[0].v];
         const Vec3& p1 = positions[tri.verts[1].v];
         const Vec3& p2 = positions[tri.verts[2].v];
-        Vec3 fallbackNormal = Math::normalize(Math::cross(p1 - p0, p2 - p0));
+        Vec3 crossVec = Math::cross(p1 - p0, p2 - p0);
+        Vec3 fallbackNormal = (Math::lengthSq(crossVec) > 1e-12f)
+            ? Math::normalize(crossVec)
+            : Vec3(0.0f, 1.0f, 0.0f);
 
         for (int k = 0; k < 3; ++k) {
             const FaceVertex& fv = tri.verts[k];
             if (fv.vn >= 0 && fv.vn < static_cast<int>(normals.size())) {
                 glNormal3fv(Math::valuePtr(normals[fv.vn]));
-            } else {
+            }
+            else {
                 glNormal3fv(Math::valuePtr(fallbackNormal));
             }
             if (fv.vt >= 0 && fv.vt < static_cast<int>(texCoords.size())) {
                 glTexCoord2f(texCoords[fv.vt].x, texCoords[fv.vt].y);
-            } else {
+            }
+            else {
                 glTexCoord2f(0.0f, 0.0f);
             }
             glVertex3fv(Math::valuePtr(positions[fv.v]));
@@ -178,17 +235,17 @@ GLuint ObjModelLoader::loadModel(const std::string& filepath, float uniformScale
     glEndList();
 
     modelCache[cacheKey] = listId;
-    Logger::checkGLError("ObjModelLoader::loadModel(" + filepath + ")");
-    Logger::logInfo("Loaded OBJ prop: " + filepath + " (" +
-                    std::to_string(triangles.size()) + " tris)");
+    Logger::checkGLError("ObjModelLoader::loadModel(" + resolvedPath + ")");
+    Logger::logInfo("Loaded OBJ prop: " + resolvedPath + " (" +
+        std::to_string(triangles.size()) + " tris)");
     return listId;
 }
 
 void ObjModelLoader::renderModel(GLuint displayListId,
-                                 const Vec3& position,
-                                 float scale,
-                                 float rotationYDeg,
-                                 GLuint textureId) {
+    const Vec3& position,
+    float scale,
+    float rotationYDeg,
+    GLuint textureId) {
     if (displayListId == 0) {
         return;
     }
@@ -197,7 +254,8 @@ void ObjModelLoader::renderModel(GLuint displayListId,
     if (textureId != 0) {
         glEnable(GL_TEXTURE_2D);
         TextureManager::getInstance()->bindTexture(textureId);
-    } else {
+    }
+    else {
         glDisable(GL_TEXTURE_2D);
     }
 

@@ -66,6 +66,9 @@
     <ClCompile Include="src\Core\ObjModelLoader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Zones\Zone1_Houses\SpongeBobHouse.h">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\AudioManager.h">
@@ -120,6 +123,39 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Core\ObjModelLoader.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone1_Houses\SquidwardHouse.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone1_Houses\PatrickRock.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone3_JellyfishPark\ParkEnvironment.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone3_JellyfishPark\ParkFerrisWheel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone3_JellyfishPark\ParkControlRoom.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone4_Harbor\HarborDock.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone4_Harbor\HarborBoats.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone4_Harbor\HarborSubmarine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone2_KrustyKrab\KrustyExterior.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone2_KrustyKrab\KrustyDining.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Zones\Zone2_KrustyKrab\KrustyKitchen.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

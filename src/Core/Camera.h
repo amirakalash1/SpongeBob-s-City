@@ -2,6 +2,8 @@
 
 #include "MathTypes.h"
 
+#include <functional>
+
 enum class CameraMode {
     FreeRoam,
     Orbit,
@@ -19,6 +21,8 @@ private:
 
     // Camera parameters
     CameraMode mode;
+    bool groundWalk;
+    float eyeHeight;
     float yaw;
     float pitch;
     float moveSpeed;
@@ -34,7 +38,11 @@ private:
     Vec3* attachedPosition;
     Vec3* attachedForward;
 
+    // Callback to query solid seabed elevation from Terrain
+    std::function<float(float, float)> terrainHeightCallback;
+
     void updateVectors();
+    float getGroundHeight(float x, float z) const;
     bool checkCollision(const Vec3& newPosition) const;
     void tryMove(const Vec3& displacement);
 
@@ -47,6 +55,12 @@ public:
     void setMode(CameraMode newMode);
     CameraMode getMode() const { return mode; }
 
+    // Ground Walk [1] vs. Underwater Free-Fly [2]
+    void setGroundWalk(bool enabled);
+    bool isGroundWalk() const { return groundWalk; }
+    void setTerrainHeightCallback(std::function<float(float, float)> callback);
+    void snapToGround();
+
     // Free Roam controls
     void moveForward(float deltaTime);
     void moveBackward(float deltaTime);
@@ -56,11 +70,13 @@ public:
     void moveDown(float deltaTime);
     void rotate(float deltaYaw, float deltaPitch);
 
-    // Orbit mode
+    // Orbit mode [3] around the Sine Rocket
     void setOrbitTarget(const Vec3& target, float distance);
+    void setOrbitTargetPosition(const Vec3& target);
     void orbitRotate(float deltaYaw, float deltaPitch);
+    void orbitZoom(float deltaDistance);
 
-    // Driver's Seat mode (pointer-based API)
+    // Driver's Seat mode [4] (pointer-based API)
     void attachToTarget(Vec3* targetPosition, Vec3* targetForward);
     void detach();
     bool isAttached() const { return attachedPosition != nullptr && attachedForward != nullptr; }

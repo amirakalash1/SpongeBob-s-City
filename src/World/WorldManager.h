@@ -20,7 +20,13 @@ private:
     float deltaTime;
 
     bool keyStates[256];
+    bool arrowUp;
+    bool arrowDown;
+    bool arrowLeft;
+    bool arrowRight;
     bool shiftDown;
+
+    bool leftMouseDown;
     bool firstMouse;
     int lastMouseX;
     int lastMouseY;
@@ -53,4 +59,6 @@ public:
     void handleMouseButton(int button, int state, int x, int y);
 
     Camera& getCamera() { return camera; }
+    const Terrain& getTerrain() const { return terrain; }
+    float getTerrainHeight(float x, float z) const { return terrain.getHeightAt(x, z); }
 };

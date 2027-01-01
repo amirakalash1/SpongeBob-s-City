@@ -23,14 +23,16 @@ void LightingManager::applyLightConfig(const LightConfig& cfg) {
         glLightfv(cfg.lightId, GL_SPOT_DIRECTION, Math::valuePtr(cfg.spotDirection));
         glLightf(cfg.lightId, GL_SPOT_CUTOFF, cfg.spotCutoff);
         glLightf(cfg.lightId, GL_SPOT_EXPONENT, cfg.spotExponent);
-    } else {
+    }
+    else {
         glLightf(cfg.lightId, GL_SPOT_CUTOFF, 180.0f);
         glLightf(cfg.lightId, GL_SPOT_EXPONENT, 0.0f);
     }
 
     if (cfg.enabled) {
         glEnable(cfg.lightId);
-    } else {
+    }
+    else {
         glDisable(cfg.lightId);
     }
 }
@@ -52,7 +54,7 @@ void LightingManager::registerZoneLight(const std::string& zoneName, GLenum ligh
     for (const auto& entry : lights) {
         if (entry.first != zoneName && entry.second.lightId == lightId) {
             Logger::logWarning("Light slot conflict: " + zoneName +
-                               " attempted to claim slot already owned by " + entry.first);
+                " attempted to claim slot already owned by " + entry.first);
         }
     }
 
@@ -70,7 +72,7 @@ void LightingManager::registerZoneLight(const std::string& zoneName, GLenum ligh
 
     applyLightConfig(cfg);
     Logger::logInfo("Registered light for '" + zoneName + "' on slot GL_LIGHT" +
-                    std::to_string(static_cast<int>(lightId - GL_LIGHT0)));
+        std::to_string(static_cast<int>(lightId - GL_LIGHT0)));
 }
 
 void LightingManager::setLightPosition(const std::string& zoneName, const Vec4& position) {
@@ -84,9 +86,9 @@ void LightingManager::setLightPosition(const std::string& zoneName, const Vec4& 
 }
 
 void LightingManager::setLightColor(const std::string& zoneName,
-                                    const Vec4& ambient,
-                                    const Vec4& diffuse,
-                                    const Vec4& specular) {
+    const Vec4& ambient,
+    const Vec4& diffuse,
+    const Vec4& specular) {
     auto it = lights.find(zoneName);
     if (it == lights.end()) {
         Logger::logWarning("setLightColor: unknown light '" + zoneName + "'");
@@ -102,9 +104,9 @@ void LightingManager::setLightColor(const std::string& zoneName,
 }
 
 void LightingManager::setSpotlight(const std::string& zoneName,
-                                   const Vec3& direction,
-                                   float cutoffDeg,
-                                   float exponent) {
+    const Vec3& direction,
+    float cutoffDeg,
+    float exponent) {
     auto it = lights.find(zoneName);
     if (it == lights.end()) {
         Logger::logWarning("setSpotlight: unknown light '" + zoneName + "'");
@@ -129,7 +131,8 @@ void LightingManager::enableLight(const std::string& zoneName, bool enable) {
     it->second.enabled = enable;
     if (enable) {
         glEnable(it->second.lightId);
-    } else {
+    }
+    else {
         glDisable(it->second.lightId);
     }
 }
@@ -142,16 +145,17 @@ void LightingManager::applyAllLights() {
 
 void LightingManager::setupGlobalLighting() {
     glLightModelfv(GL_LIGHT_MODEL_AMBIENT, Math::valuePtr(Config::GLOBAL_AMBIENT));
+    glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER, GL_TRUE);
     glLightModeli(GL_LIGHT_MODEL_TWO_SIDE, GL_FALSE);
 
     LightConfig global;
     global.lightId = GL_LIGHT0;
-    // Directional sunlight filtering through ocean surface
-    global.position = Vec4(0.3f, 1.0f, 0.2f, 0.0f);
-    global.ambient  = Vec4(0.18f, 0.28f, 0.36f, 1.0f);
-    global.diffuse  = Vec4(0.45f, 0.70f, 0.85f, 1.0f);
-    global.specular = Vec4(0.6f, 0.8f, 0.9f, 1.0f);
-    global.enabled  = true;
+    // Bright daytime directional sunlight filtering through clear tropical ocean water
+    global.position = Vec4(0.35f, 1.0f, 0.30f, 0.0f);
+    global.ambient = Vec4(0.32f, 0.40f, 0.45f, 1.0f);
+    global.diffuse = Vec4(0.92f, 0.96f, 0.94f, 1.0f);
+    global.specular = Vec4(0.85f, 0.95f, 1.0f, 1.0f);
+    global.enabled = true;
 
     lights["GlobalUnderwater"] = global;
     applyLightConfig(global);

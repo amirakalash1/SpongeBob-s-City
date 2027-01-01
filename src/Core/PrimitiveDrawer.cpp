@@ -7,15 +7,13 @@
 std::unordered_map<std::string, GLuint> PrimitiveDrawer::displayLists;
 
 GLuint PrimitiveDrawer::getOrCreateDisplayList(const std::string& key,
-                                               const std::function<void()>& drawFunc) {
+    const std::function<void()>& drawFunc) {
     auto it = displayLists.find(key);
     if (it != displayLists.end()) {
         return it->second;
     }
 
-    // Safety guard: NEVER call glNewList() while another display list is recording!
-    // Doing so triggers GL_INVALID_OPERATION and closes the outer list prematurely,
-    // causing unbalanced glPushMatrix/glPushAttrib calls -> GL_STACK_OVERFLOW (1283).
+    // Safety guard: avoid calling glNewList() while another display list is recording
     GLint activeList = 0;
     glGetIntegerv(GL_LIST_INDEX, &activeList);
     if (activeList != 0) {
@@ -36,21 +34,19 @@ GLuint PrimitiveDrawer::getOrCreateDisplayList(const std::string& key,
 }
 
 void PrimitiveDrawer::drawCachedOrImmediate(const std::string& key,
-                                            const std::function<void()>& drawFunc,
-                                            bool useDisplayList) {
+    const std::function<void()>& drawFunc,
+    bool useDisplayList) {
     if (!useDisplayList) {
         drawFunc();
         return;
     }
 
-    // Reuse an already-compiled unit list even when inside an outer glNewList()
     auto it = displayLists.find(key);
     if (it != displayLists.end() && it->second != 0) {
         glCallList(it->second);
         return;
     }
 
-    // Only compile a new display list when no other list is actively recording
     GLint activeList = 0;
     glGetIntegerv(GL_LIST_INDEX, &activeList);
     if (activeList != 0) {
@@ -61,7 +57,8 @@ void PrimitiveDrawer::drawCachedOrImmediate(const std::string& key,
     GLuint listId = getOrCreateDisplayList(key, drawFunc);
     if (listId != 0) {
         glCallList(listId);
-    } else {
+    }
+    else {
         drawFunc();
     }
 }
@@ -70,45 +67,45 @@ void PrimitiveDrawer::emitUnitCube() {
     glBegin(GL_QUADS);
     // Front (+Z)
     glNormal3f(0.0f, 0.0f, 1.0f);
-    glTexCoord2f(0.0f, 0.0f); glVertex3f(-0.5f, -0.5f,  0.5f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( 0.5f, -0.5f,  0.5f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( 0.5f,  0.5f,  0.5f);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f,  0.5f,  0.5f);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(-0.5f, -0.5f, 0.5f);
+    glTexCoord2f(1.0f, 0.0f); glVertex3f(0.5f, -0.5f, 0.5f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(0.5f, 0.5f, 0.5f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f, 0.5f, 0.5f);
 
     // Back (-Z)
     glNormal3f(0.0f, 0.0f, -1.0f);
-    glTexCoord2f(0.0f, 0.0f); glVertex3f( 0.5f, -0.5f, -0.5f);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(0.5f, -0.5f, -0.5f);
     glTexCoord2f(1.0f, 0.0f); glVertex3f(-0.5f, -0.5f, -0.5f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f(-0.5f,  0.5f, -0.5f);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f( 0.5f,  0.5f, -0.5f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(-0.5f, 0.5f, -0.5f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(0.5f, 0.5f, -0.5f);
 
     // Right (+X)
     glNormal3f(1.0f, 0.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f); glVertex3f( 0.5f, -0.5f,  0.5f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( 0.5f, -0.5f, -0.5f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( 0.5f,  0.5f, -0.5f);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f( 0.5f,  0.5f,  0.5f);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(0.5f, -0.5f, 0.5f);
+    glTexCoord2f(1.0f, 0.0f); glVertex3f(0.5f, -0.5f, -0.5f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(0.5f, 0.5f, -0.5f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(0.5f, 0.5f, 0.5f);
 
     // Left (-X)
     glNormal3f(-1.0f, 0.0f, 0.0f);
     glTexCoord2f(0.0f, 0.0f); glVertex3f(-0.5f, -0.5f, -0.5f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f(-0.5f, -0.5f,  0.5f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f(-0.5f,  0.5f,  0.5f);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f,  0.5f, -0.5f);
+    glTexCoord2f(1.0f, 0.0f); glVertex3f(-0.5f, -0.5f, 0.5f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(-0.5f, 0.5f, 0.5f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f, 0.5f, -0.5f);
 
     // Top (+Y)
     glNormal3f(0.0f, 1.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f); glVertex3f(-0.5f,  0.5f,  0.5f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( 0.5f,  0.5f,  0.5f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( 0.5f,  0.5f, -0.5f);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f,  0.5f, -0.5f);
+    glTexCoord2f(0.0f, 0.0f); glVertex3f(-0.5f, 0.5f, 0.5f);
+    glTexCoord2f(1.0f, 0.0f); glVertex3f(0.5f, 0.5f, 0.5f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(0.5f, 0.5f, -0.5f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f, 0.5f, -0.5f);
 
     // Bottom (-Y)
     glNormal3f(0.0f, -1.0f, 0.0f);
     glTexCoord2f(0.0f, 0.0f); glVertex3f(-0.5f, -0.5f, -0.5f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( 0.5f, -0.5f, -0.5f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( 0.5f, -0.5f,  0.5f);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f, -0.5f,  0.5f);
+    glTexCoord2f(1.0f, 0.0f); glVertex3f(0.5f, -0.5f, -0.5f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(0.5f, -0.5f, 0.5f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f, -0.5f, 0.5f);
     glEnd();
 }
 
@@ -116,9 +113,9 @@ void PrimitiveDrawer::emitUnitPlane() {
     glBegin(GL_QUADS);
     glNormal3f(0.0f, 0.0f, 1.0f);
     glTexCoord2f(0.0f, 0.0f); glVertex3f(-0.5f, -0.5f, 0.0f);
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( 0.5f, -0.5f, 0.0f);
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( 0.5f,  0.5f, 0.0f);
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f,  0.5f, 0.0f);
+    glTexCoord2f(1.0f, 0.0f); glVertex3f(0.5f, -0.5f, 0.0f);
+    glTexCoord2f(1.0f, 1.0f); glVertex3f(0.5f, 0.5f, 0.0f);
+    glTexCoord2f(0.0f, 1.0f); glVertex3f(-0.5f, 0.5f, 0.0f);
     glEnd();
 }
 
@@ -167,37 +164,39 @@ void PrimitiveDrawer::emitUnitCone(int slices) {
 }
 
 void PrimitiveDrawer::init() {
-    // Pre-compile reusable unit display lists before any zone starts compiling its own lists
     getOrCreateDisplayList("unit_cube", emitUnitCube);
     getOrCreateDisplayList("unit_plane", emitUnitPlane);
     getOrCreateDisplayList("unit_sphere_24_16", []() { emitUnitSphere(24, 16); });
     getOrCreateDisplayList("unit_sphere_16_12", []() { emitUnitSphere(16, 12); });
+    getOrCreateDisplayList("unit_sphere_14_10", []() { emitUnitSphere(14, 10); });
     getOrCreateDisplayList("unit_sphere_12_10", []() { emitUnitSphere(12, 10); });
     getOrCreateDisplayList("unit_sphere_10_10", []() { emitUnitSphere(10, 10); });
+    getOrCreateDisplayList("unit_sphere_10_8", []() { emitUnitSphere(10, 8); });
     getOrCreateDisplayList("unit_cylinder_24", []() { emitUnitCylinder(24); });
     getOrCreateDisplayList("unit_cylinder_20", []() { emitUnitCylinder(20); });
     getOrCreateDisplayList("unit_cylinder_16", []() { emitUnitCylinder(16); });
     getOrCreateDisplayList("unit_cylinder_12", []() { emitUnitCylinder(12); });
     getOrCreateDisplayList("unit_cylinder_10", []() { emitUnitCylinder(10); });
-    getOrCreateDisplayList("unit_cylinder_8",  []() { emitUnitCylinder(8); });
+    getOrCreateDisplayList("unit_cylinder_8", []() { emitUnitCylinder(8); });
     getOrCreateDisplayList("unit_cone_20", []() { emitUnitCone(20); });
     getOrCreateDisplayList("unit_cone_16", []() { emitUnitCone(16); });
     getOrCreateDisplayList("unit_cone_12", []() { emitUnitCone(12); });
 
     Logger::checkGLError("PrimitiveDrawer::init");
     Logger::logInfo("PrimitiveDrawer initialized (" + std::to_string(displayLists.size()) +
-                    " unit display lists cached)");
+        " unit display lists cached)");
 }
 
 void PrimitiveDrawer::drawCube(const Vec3& position,
-                               const Vec3& scale,
-                               GLuint textureId,
-                               bool useDisplayList) {
+    const Vec3& scale,
+    GLuint textureId,
+    bool useDisplayList) {
     glPushAttrib(GL_ENABLE_BIT);
     if (textureId != 0) {
         glEnable(GL_TEXTURE_2D);
         TextureManager::getInstance()->bindTexture(textureId);
-    } else {
+    }
+    else {
         glDisable(GL_TEXTURE_2D);
     }
 
@@ -212,16 +211,17 @@ void PrimitiveDrawer::drawCube(const Vec3& position,
 }
 
 void PrimitiveDrawer::drawSphere(const Vec3& position,
-                                 float radius,
-                                 GLuint textureId,
-                                 int slices,
-                                 int stacks,
-                                 bool useDisplayList) {
+    float radius,
+    GLuint textureId,
+    int slices,
+    int stacks,
+    bool useDisplayList) {
     glPushAttrib(GL_ENABLE_BIT);
     if (textureId != 0) {
         glEnable(GL_TEXTURE_2D);
         TextureManager::getInstance()->bindTexture(textureId);
-    } else {
+    }
+    else {
         glDisable(GL_TEXTURE_2D);
     }
 
@@ -237,16 +237,17 @@ void PrimitiveDrawer::drawSphere(const Vec3& position,
 }
 
 void PrimitiveDrawer::drawCylinder(const Vec3& position,
-                                   float radius,
-                                   float height,
-                                   GLuint textureId,
-                                   int slices,
-                                   bool useDisplayList) {
+    float radius,
+    float height,
+    GLuint textureId,
+    int slices,
+    bool useDisplayList) {
     glPushAttrib(GL_ENABLE_BIT);
     if (textureId != 0) {
         glEnable(GL_TEXTURE_2D);
         TextureManager::getInstance()->bindTexture(textureId);
-    } else {
+    }
+    else {
         glDisable(GL_TEXTURE_2D);
     }
 
@@ -263,16 +264,17 @@ void PrimitiveDrawer::drawCylinder(const Vec3& position,
 }
 
 void PrimitiveDrawer::drawCone(const Vec3& position,
-                               float baseRadius,
-                               float height,
-                               GLuint textureId,
-                               int slices,
-                               bool useDisplayList) {
+    float baseRadius,
+    float height,
+    GLuint textureId,
+    int slices,
+    bool useDisplayList) {
     glPushAttrib(GL_ENABLE_BIT);
     if (textureId != 0) {
         glEnable(GL_TEXTURE_2D);
         TextureManager::getInstance()->bindTexture(textureId);
-    } else {
+    }
+    else {
         glDisable(GL_TEXTURE_2D);
     }
 
@@ -289,16 +291,17 @@ void PrimitiveDrawer::drawCone(const Vec3& position,
 }
 
 void PrimitiveDrawer::drawPlane(const Vec3& position,
-                                const Vec3& normal,
-                                float width,
-                                float height,
-                                GLuint textureId,
-                                bool useDisplayList) {
+    const Vec3& normal,
+    float width,
+    float height,
+    GLuint textureId,
+    bool useDisplayList) {
     glPushAttrib(GL_ENABLE_BIT);
     if (textureId != 0) {
         glEnable(GL_TEXTURE_2D);
         TextureManager::getInstance()->bindTexture(textureId);
-    } else {
+    }
+    else {
         glDisable(GL_TEXTURE_2D);
     }
 
@@ -314,10 +317,14 @@ void PrimitiveDrawer::drawPlane(const Vec3& position,
     float d = Math::clamp(Math::dot(zAxis, n), -1.0f, 1.0f);
     if (d < -0.9999f) {
         glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
-    } else if (d < 0.9999f) {
+    }
+    else if (d < 0.9999f) {
         Vec3 axis = Math::cross(zAxis, n);
-        float angleDeg = Math::degrees(std::acos(d));
-        glRotatef(angleDeg, axis.x, axis.y, axis.z);
+        float axisLen = Math::length(axis);
+        if (axisLen > 1e-5f) {
+            float angleDeg = Math::degrees(std::acos(d));
+            glRotatef(angleDeg, axis.x / axisLen, axis.y / axisLen, axis.z / axisLen);
+        }
     }
 
     glScalef(width, height, 1.0f);
@@ -329,19 +336,20 @@ void PrimitiveDrawer::drawPlane(const Vec3& position,
 }
 
 void PrimitiveDrawer::drawPlanarMirror(const Vec3& position,
-                                       const Vec3& normal,
-                                       float width,
-                                       float height,
-                                       const std::function<void()>& renderScene) {
+    const Vec3& normal,
+    float width,
+    float height,
+    const std::function<void()>& renderScene) {
     Vec3 n = Math::normalize(normal);
     if (Math::lengthSq(n) < 1e-6f) {
         n = Vec3(0.0f, 0.0f, 1.0f);
     }
 
     glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT |
-                 GL_STENCIL_BUFFER_BIT | GL_POLYGON_BIT | GL_CURRENT_BIT);
+        GL_STENCIL_BUFFER_BIT | GL_POLYGON_BIT | GL_CURRENT_BIT |
+        GL_VIEWPORT_BIT);
 
-    // Step 1: Write mirror quad into stencil buffer only
+    // Step 1: Write visible mirror quad into stencil buffer only
     glEnable(GL_STENCIL_TEST);
     glClear(GL_STENCIL_BUFFER_BIT);
     glStencilFunc(GL_ALWAYS, 1, 0xFF);
@@ -352,13 +360,21 @@ void PrimitiveDrawer::drawPlanarMirror(const Vec3& position,
 
     drawPlane(position, n, width, height, 0, false);
 
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glDepthMask(GL_TRUE);
-    glEnable(GL_CULL_FACE);
-
-    // Step 2: Render reflected scene where stencil == 1
+    // Step 1b: Reset depth to far plane strictly inside stencil == 1 so an opaque wall
+    // placed directly behind the mirror does not occlude the reflected scene
     glStencilFunc(GL_EQUAL, 1, 0xFF);
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+    glDepthMask(GL_TRUE);
+    glDepthFunc(GL_ALWAYS);
+    glDepthRange(1.0, 1.0);
+
+    drawPlane(position, n, width, height, 0, false);
+
+    // Step 2: Render reflected scene where stencil == 1
+    glDepthRange(0.0, 1.0);
+    glDepthFunc(GL_LESS);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glEnable(GL_CULL_FACE);
 
     GLdouble clipEq[4] = {
         static_cast<GLdouble>(n.x),
@@ -383,17 +399,23 @@ void PrimitiveDrawer::drawPlanarMirror(const Vec3& position,
     glDisable(GL_CLIP_PLANE0);
     glPopMatrix();
 
-    // Step 3: Blend semi-transparent mirror surface glass tint
-    glDisable(GL_STENCIL_TEST);
+    // Step 3: Blend semi-transparent mirror surface glass tint inside stencil == 1
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
+    glDepthFunc(GL_ALWAYS);
     glDisable(GL_CULL_FACE);
     glColor4f(0.55f, 0.82f, 0.94f, 0.30f);
 
     drawPlane(position, n, width, height, 0, false);
 
+    // Step 4: Restore the mirror surface's actual depth so later transparent passes sort properly
+    glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
     glDepthMask(GL_TRUE);
+    glDepthFunc(GL_ALWAYS);
+
+    drawPlane(position, n, width, height, 0, false);
+
     glPopAttrib();
 }
 

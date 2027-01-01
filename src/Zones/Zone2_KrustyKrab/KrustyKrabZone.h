@@ -2,59 +2,50 @@
 
 #include "../../Core/IZone.h"
 #include "../../Core/MathTypes.h"
+#include "KrustyDining.h"
+#include "KrustyExterior.h"
+#include "KrustyKitchen.h"
 
-#include <GL/freeglut.h>
+#include <vector>
 
 class KrustyKrabZone : public IZone {
 private:
-    // Collision boxes
-    int buildingWallColliderIds[7];
-    int kitchenDoorColliderId;
+    KrustyExterior exterior;
+    KrustyDining dining;
+    KrustyKitchen kitchen;
 
-    // Interactive state
+    // Building transform (rotated 45 deg so front doors face central Rocket road)
+    Vec3 center;
+    float yawDeg;
+
+    // Dynamic door colliders toggled via 'E'
+    std::vector<int> frontDoorColliderIds;
+    std::vector<int> kitchenDoorColliderIds;
+
+    // Interactive animation states
+    bool frontDoorOpen;
+    float frontDoorAngle;
     bool kitchenDoorOpen;
     float kitchenDoorAngle;
-    float entranceDoorAngle;
 
-    // Textures
-    GLuint exteriorTextureId;
-    GLuint interiorFloorTextureId;
-    GLuint counterTextureId;
-    GLuint kitchenTextureId;
-    GLuint metalTextureId;
-
-    // Audio
+    // Audio & bound camera
+    Camera* cameraPtr;
     int cookingSoundId;
     int doorSfxSoundId;
     bool cookingAudioPlaying;
 
-    // Geometry display lists
-    GLuint exteriorDisplayList;
-    GLuint diningAreaDisplayList;
-    GLuint kitchenDisplayList;
+    Vec3 toWorld(const Vec3& local) const;
+    Vec3 dirToWorld(const Vec3& dir) const;
+    void addRotatedWall(Vec2 a, Vec2 b, float halfThick, float yMin, float yMax,
+        std::vector<int>* outIds = nullptr);
+    void setupColliders();
 
-    // Small decorative prop .obj slots (commented out by default)
-    // [EXTERNAL MODEL SLOT: Z2_KRABBY_PATTY_PROP]
-    // GLuint krabbyPattyObjId = 0;
-    // [EXTERNAL MODEL SLOT: Z2_BARREL_CHAIR_PROP]
-    // GLuint barrelChairObjId = 0;
-
-    // Camera pointer for proximity audio cue
-    Camera* cameraPtr;
-
-    // Spatial coordinates (Zone center (50, 0, 50), kitchen door strictly at (50, 0, 42))
-    Vec3 zoneCenter;
-    Vec3 kitchenDoorPos;
-    Vec3 frontEntrancePos;
-
-    void buildExterior();
-    void buildDiningArea();
-    void buildKitchen();
-    bool playerNearKitchenDoor(const Camera& camera) const;
+    bool isNearFrontDoor(const Vec3& camPos) const;
+    bool isNearKitchenDoor(const Vec3& camPos) const;
 
 public:
     KrustyKrabZone();
-    ~KrustyKrabZone() override;
+    ~KrustyKrabZone() override = default;
 
     void init() override;
     void update(float deltaTime) override;

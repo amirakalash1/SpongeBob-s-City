@@ -10,9 +10,15 @@ class Terrain {
 private:
     GLuint sandTextureId;
     GLuint pathTextureId;
+    GLuint skyColorTextureId;
+    GLuint skyFlowersTextureId;
+    bool hasSkyColorTex;
+    bool hasSkyFlowersTex;
+
     GLuint displayListId;
     GLuint pathsDisplayListId;
     GLuint domeDisplayListId;
+    GLuint propsDisplayListId;
 
     int gridWidth;
     int gridDepth;
@@ -28,6 +34,7 @@ private:
     void generateHeightMap();
     void buildMesh();
     void buildConnectingPaths();
+    void buildRocksAndProps();
     void buildUnderwaterDome();
 
 public:
@@ -39,4 +46,10 @@ public:
     void render() const;
 
     float getHeightAt(float worldX, float worldZ) const;
+    Vec3 getNormalAt(float worldX, float worldZ) const;
+
+    float getMinX() const { return originX; }
+    float getMaxX() const { return originX + (gridWidth - 1) * cellSize; }
+    float getMinZ() const { return originZ; }
+    float getMaxZ() const { return originZ + (gridDepth - 1) * cellSize; }
 };

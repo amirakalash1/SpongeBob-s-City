@@ -18,15 +18,22 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <numeric>
+#include <string>
 
 WorldManager::WorldManager()
     : sineRocket(Config::ROCKET_LAUNCHPAD_POS),
     terrain(Config::TERRAIN_GRID_WIDTH, Config::TERRAIN_GRID_DEPTH, Config::TERRAIN_CELL_SIZE),
     lastElapsedMs(0),
     deltaTime(0.016f),
+    arrowUp(false),
+    arrowDown(false),
+    arrowLeft(false),
+    arrowRight(false),
     shiftDown(false),
+    leftMouseDown(false),
     firstMouse(true),
     lastMouseX(Config::WINDOW_WIDTH / 2),
     lastMouseY(Config::WINDOW_HEIGHT / 2),
@@ -56,8 +63,7 @@ void WorldManager::init() {
     AudioManager::getInstance()->init();
     AudioManager::getInstance()->playAmbientLoop();
 
-    // CRITICAL: Pre-compile reusable unit display lists BEFORE any zone or
-    // world object calls glNewList() (prevents nested glNewList / GL_STACK_OVERFLOW).
+    // Pre-compile reusable unit display lists BEFORE any zone or world object calls glNewList()
     PrimitiveDrawer::init();
 
     // Instantiate all 4 isolated zones
@@ -81,12 +87,18 @@ void WorldManager::init() {
         zone->init();
     }
 
-    // Initialize terrain (seabed + paths + underwater dome) and sine rocket
+    // Initialize terrain (seabed + paths + rocks + underwater dome) and sine rocket
     terrain.init();
+    camera.setTerrainHeightCallback([this](float x, float z) {
+        return terrain.getHeightAt(x, z);
+        });
+    camera.setGroundWalk(true);
+    camera.snapToGround();
+
     sineRocket.init();
 
-    // Set default orbit target to world center overlooking all 4 zones
-    camera.setOrbitTarget(Vec3(0.0f, 6.0f, 0.0f), 90.0f);
+    // Orbit target focuses on the Sine Rocket (tracks it live if launched)
+    camera.setOrbitTarget(sineRocket.getPosition() + Vec3(0.0f, 3.0f, 0.0f), 26.0f);
 
     lastElapsedMs = glutGet(GLUT_ELAPSED_TIME);
     initialized = true;
@@ -126,12 +138,12 @@ void WorldManager::updateDeltaTime() {
 }
 
 void WorldManager::processContinuousInput() {
-    if (keyStates['w']) camera.moveForward(deltaTime);
-    if (keyStates['s']) camera.moveBackward(deltaTime);
-    if (keyStates['a']) camera.moveLeft(deltaTime);
-    if (keyStates['d']) camera.moveRight(deltaTime);
-    if (keyStates[' ']) camera.moveUp(deltaTime);
-    if (shiftDown || keyStates['q']) camera.moveDown(deltaTime);
+    if (keyStates['w'] || arrowUp)    camera.moveForward(deltaTime);
+    if (keyStates['s'] || arrowDown)  camera.moveBackward(deltaTime);
+    if (keyStates['a'] || arrowLeft)  camera.moveLeft(deltaTime);
+    if (keyStates['d'] || arrowRight) camera.moveRight(deltaTime);
+    if (keyStates[' '])               camera.moveUp(deltaTime);
+    if (shiftDown || keyStates['q'])  camera.moveDown(deltaTime);
 }
 
 void WorldManager::update() {
@@ -147,6 +159,9 @@ void WorldManager::update() {
     }
 
     sineRocket.update(deltaTime);
+
+    // Keep Orbit camera centered on the rocket (even while ascending along its sine wave)
+    camera.setOrbitTargetPosition(sineRocket.getPosition() + Vec3(0.0f, 3.0f, 0.0f));
     camera.update(deltaTime);
 }
 
@@ -251,14 +266,25 @@ void WorldManager::handleKeyboard(unsigned char key, int /*x*/, int /*y*/) {
         cleanup();
         std::exit(EXIT_SUCCESS);
     }
-    else if (lower == static_cast<unsigned char>(std::tolower(Config::KEY_CAMERA_FREE_ROAM))) {
+    else if (lower == '1') {
         camera.setMode(CameraMode::FreeRoam);
+        camera.setGroundWalk(true);
     }
-    else if (lower == static_cast<unsigned char>(std::tolower(Config::KEY_CAMERA_ORBIT))) {
+    else if (lower == '2') {
+        camera.setMode(CameraMode::FreeRoam);
+        camera.setGroundWalk(false);
+    }
+    else if (lower == '3') {
         camera.setMode(CameraMode::Orbit);
     }
-    else if (lower == static_cast<unsigned char>(std::tolower(Config::KEY_CAMERA_DRIVER))) {
+    else if (lower == '4') {
         camera.setMode(CameraMode::DriverSeat);
+    }
+    else if (lower == '+' || lower == '=') {
+        camera.orbitZoom(-4.0f);
+    }
+    else if (lower == '-' || lower == '_') {
+        camera.orbitZoom(4.0f);
     }
     else if (lower == static_cast<unsigned char>(std::tolower(Config::KEY_LAUNCH_ROCKET))) {
         sineRocket.launch();
@@ -288,10 +314,10 @@ void WorldManager::handleSpecialKeys(int key, int /*x*/, int /*y*/) {
     shiftDown = (mods & GLUT_ACTIVE_SHIFT) != 0;
 
     switch (key) {
-    case GLUT_KEY_UP:    keyStates['w'] = true; break;
-    case GLUT_KEY_DOWN:  keyStates['s'] = true; break;
-    case GLUT_KEY_LEFT:  keyStates['a'] = true; break;
-    case GLUT_KEY_RIGHT: keyStates['d'] = true; break;
+    case GLUT_KEY_UP:    arrowUp = true; break;
+    case GLUT_KEY_DOWN:  arrowDown = true; break;
+    case GLUT_KEY_LEFT:  arrowLeft = true; break;
+    case GLUT_KEY_RIGHT: arrowRight = true; break;
     case GLUT_KEY_SHIFT_L:
     case GLUT_KEY_SHIFT_R:
         shiftDown = true;
@@ -303,10 +329,10 @@ void WorldManager::handleSpecialKeys(int key, int /*x*/, int /*y*/) {
 
 void WorldManager::handleSpecialKeysUp(int key, int /*x*/, int /*y*/) {
     switch (key) {
-    case GLUT_KEY_UP:    keyStates['w'] = false; break;
-    case GLUT_KEY_DOWN:  keyStates['s'] = false; break;
-    case GLUT_KEY_LEFT:  keyStates['a'] = false; break;
-    case GLUT_KEY_RIGHT: keyStates['d'] = false; break;
+    case GLUT_KEY_UP:    arrowUp = false; break;
+    case GLUT_KEY_DOWN:  arrowDown = false; break;
+    case GLUT_KEY_LEFT:  arrowLeft = false; break;
+    case GLUT_KEY_RIGHT: arrowRight = false; break;
     case GLUT_KEY_SHIFT_L:
     case GLUT_KEY_SHIFT_R:
         shiftDown = false;
@@ -317,6 +343,14 @@ void WorldManager::handleSpecialKeysUp(int key, int /*x*/, int /*y*/) {
 }
 
 void WorldManager::handleMouseMotion(int x, int y) {
+    // Rotate camera ONLY while the Left Mouse Button is held down (no passive spinning)
+    if (!leftMouseDown) {
+        lastMouseX = x;
+        lastMouseY = y;
+        firstMouse = false;
+        return;
+    }
+
     if (firstMouse) {
         lastMouseX = x;
         lastMouseY = y;
@@ -337,7 +371,18 @@ void WorldManager::handleMouseMotion(int x, int y) {
     camera.rotate(deltaX, deltaY);
 }
 
-void WorldManager::handleMouseButton(int /*button*/, int /*state*/, int x, int y) {
+void WorldManager::handleMouseButton(int button, int state, int x, int y) {
+    if (button == GLUT_LEFT_BUTTON) {
+        leftMouseDown = (state == GLUT_DOWN);
+    }
+    else if (state == GLUT_DOWN && button == 3) {
+        // Mouse wheel up -> zoom in during Orbit mode
+        camera.orbitZoom(-4.0f);
+    }
+    else if (state == GLUT_DOWN && button == 4) {
+        // Mouse wheel down -> zoom out during Orbit mode
+        camera.orbitZoom(4.0f);
+    }
     lastMouseX = x;
     lastMouseY = y;
     firstMouse = false;

@@ -4,14 +4,26 @@
 
 #include <GL/freeglut.h>
 
+#include <vector>
+
 class SineRocket {
 private:
+    struct TrailBubble {
+        Vec3 pos;
+        float age;
+        float maxAge;
+        float radius;
+        float wobblePhase;
+    };
+
     Vec3 launchpadPosition;
 
     Vec3 position;
     float verticalSpeed; // v_y
     bool active;
     float timeAlive;
+    float idleTime;
+    float trailSpawnTimer;
 
     // Vertical sine wave trajectory parameters:
     // x(t) = x0 + amplitude * sin(frequency * t)
@@ -20,6 +32,9 @@ private:
     float amplitude;
     float frequency;
     float maxHeight;
+
+    // Underwater exhaust bubble trail visualizing the sine-wave path
+    std::vector<TrailBubble> trailBubbles;
 
     // Audio & rendering
     int launchSoundId;

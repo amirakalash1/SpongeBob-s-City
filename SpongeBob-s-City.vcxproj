@@ -158,6 +158,7 @@
     <ClCompile Include="src\World\Terrain.cpp" />
     <ClCompile Include="src\World\WorldManager.cpp" />
     <ClCompile Include="src\Zones\Zone1_Houses\HousesZone.cpp" />
+    <ClCompile Include="src\Zones\Zone1_Houses\SpongeBobHouse.h" />
     <ClCompile Include="src\Zones\Zone2_KrustyKrab\KrustyKrabZone.cpp" />
     <ClCompile Include="src\Zones\Zone3_JellyfishPark\ParkZone.cpp" />
     <ClCompile Include="src\Zones\Zone4_Harbor\HarborZone.cpp" />
@@ -178,8 +179,19 @@
     <ClInclude Include="src\World\Terrain.h" />
     <ClInclude Include="src\World\WorldManager.h" />
     <ClInclude Include="src\Zones\Zone1_Houses\HousesZone.h" />
+    <ClInclude Include="src\Zones\Zone1_Houses\PatrickRock.h" />
+    <ClInclude Include="src\Zones\Zone1_Houses\SquidwardHouse.h" />
+    <ClInclude Include="src\Zones\Zone2_KrustyKrab\KrustyDining.h" />
+    <ClInclude Include="src\Zones\Zone2_KrustyKrab\KrustyExterior.h" />
+    <ClInclude Include="src\Zones\Zone2_KrustyKrab\KrustyKitchen.h" />
     <ClInclude Include="src\Zones\Zone2_KrustyKrab\KrustyKrabZone.h" />
+    <ClInclude Include="src\Zones\Zone3_JellyfishPark\ParkControlRoom.h" />
+    <ClInclude Include="src\Zones\Zone3_JellyfishPark\ParkEnvironment.h" />
+    <ClInclude Include="src\Zones\Zone3_JellyfishPark\ParkFerrisWheel.h" />
     <ClInclude Include="src\Zones\Zone3_JellyfishPark\ParkZone.h" />
+    <ClInclude Include="src\Zones\Zone4_Harbor\HarborBoats.h" />
+    <ClInclude Include="src\Zones\Zone4_Harbor\HarborDock.h" />
+    <ClInclude Include="src\Zones\Zone4_Harbor\HarborSubmarine.h" />
     <ClInclude Include="src\Zones\Zone4_Harbor\HarborZone.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
